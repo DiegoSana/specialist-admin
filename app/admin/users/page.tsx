@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useUsers, useUpdateUserStatus } from '@/hooks/use-users'
+import { useUsers } from '@/hooks/use-users'
 import { User } from '@/lib/api/admin'
 
 // No 'ADMIN' option here: isAdmin is a plain boolean on User, not a profile
@@ -44,26 +44,8 @@ export default function UsersPage() {
     search || undefined,
     typeFilter === 'ALL' ? undefined : typeFilter,
   )
-  const updateStatusMutation = useUpdateUserStatus()
 
   const filteredUsers = data?.data ?? []
-
-  const handleStatusChange = async (userId: string, newStatus: string) => {
-    if (
-      confirm(
-        `Are you sure you want to change this user's status to ${newStatus}?`,
-      )
-    ) {
-      try {
-        await updateStatusMutation.mutateAsync({
-          id: userId,
-          status: newStatus,
-        })
-      } catch (error) {
-        alert('Failed to update user status')
-      }
-    }
-  }
 
   const getStatusBadgeColor = (status: string) => {
     switch (status) {
@@ -145,9 +127,7 @@ export default function UsersPage() {
                   <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                     Created
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Actions
-                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200 bg-white">
@@ -213,27 +193,12 @@ export default function UsersPage() {
                         {new Date(user.createdAt).toLocaleDateString()}
                       </td>
                       <td className="whitespace-nowrap px-6 py-4 text-sm">
-                        <div className="flex items-center gap-2">
-                          <select
-                            value={user.status}
-                            onChange={(e) =>
-                              handleStatusChange(user.id, e.target.value)
-                            }
-                            disabled={updateStatusMutation.isPending}
-                            className="rounded-md border border-gray-300 px-2 py-1 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50"
-                          >
-                            <option value="ACTIVE">Active</option>
-                            <option value="PENDING">Pending</option>
-                            <option value="SUSPENDED">Suspended</option>
-                            <option value="BANNED">Banned</option>
-                          </select>
-                          <Link
-                            href={`/admin/users/${user.id}`}
-                            className="text-blue-600 hover:text-blue-900"
-                          >
-                            View
-                          </Link>
-                        </div>
+                        <Link
+                          href={`/admin/users/${user.id}`}
+                          className="text-blue-600 hover:text-blue-900"
+                        >
+                          View
+                        </Link>
                       </td>
                     </tr>
                   ))

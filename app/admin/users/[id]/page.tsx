@@ -5,9 +5,18 @@ import {
   useUser,
   useUpdateUserVerification,
   useUpdateUserWhatsAppOptOut,
+  useUpdateUserStatus,
 } from '@/hooks/use-users'
 import Link from 'next/link'
-import { ArrowLeft, Mail, Phone, MessageCircle, Check, X } from 'lucide-react'
+import {
+  ArrowLeft,
+  Mail,
+  Phone,
+  MessageCircle,
+  Check,
+  X,
+  ShieldAlert,
+} from 'lucide-react'
 
 export default function UserDetailPage({
   params,
@@ -18,6 +27,37 @@ export default function UserDetailPage({
   const { data: user, isLoading, error } = useUser(id)
   const updateVerification = useUpdateUserVerification()
   const updateWhatsAppOptOut = useUpdateUserWhatsAppOptOut()
+  const updateStatus = useUpdateUserStatus()
+
+  const handleBlock = () => {
+    if (
+      confirm(
+        'Bloquear a este usuario? No podrá iniciar sesión ni usar la plataforma hasta que se revierta esta acción.',
+      )
+    ) {
+      updateStatus.mutate({ id, status: 'SUSPENDED' })
+    }
+  }
+
+  const handleBan = () => {
+    if (
+      confirm(
+        'Banear a este usuario de forma permanente? Es una acción más severa que bloquear y debería reservarse para infracciones graves.',
+      )
+    ) {
+      updateStatus.mutate({ id, status: 'BANNED' })
+    }
+  }
+
+  const handleReactivate = () => {
+    if (
+      confirm(
+        'Reactivar a este usuario y devolverle el estado ACTIVE?',
+      )
+    ) {
+      updateStatus.mutate({ id, status: 'ACTIVE' })
+    }
+  }
 
   if (isLoading) {
     return (
@@ -263,6 +303,66 @@ export default function UserDetailPage({
             {updateWhatsAppOptOut.isError && (
               <p className="text-sm text-red-600">
                 Error updating WhatsApp opt-out. Try again.
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="rounded-lg bg-white p-6 shadow">
+          <h2 className="mb-4 text-lg font-semibold text-gray-900">
+            Account status
+          </h2>
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="h-4 w-4 text-gray-500" />
+              <span className="text-sm text-gray-700">Current status:</span>
+              <span
+                className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${getStatusBadgeColor(user.status)}`}
+              >
+                {user.status}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {user.status !== 'SUSPENDED' && (
+                <button
+                  type="button"
+                  onClick={handleBlock}
+                  disabled={updateStatus.isPending}
+                  className="rounded bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-700 disabled:opacity-50"
+                >
+                  Bloquear
+                </button>
+              )}
+              {user.status !== 'BANNED' && (
+                <button
+                  type="button"
+                  onClick={handleBan}
+                  disabled={updateStatus.isPending}
+                  className="rounded bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                >
+                  Banear
+                </button>
+              )}
+              {(user.status === 'SUSPENDED' || user.status === 'BANNED') && (
+                <button
+                  type="button"
+                  onClick={handleReactivate}
+                  disabled={updateStatus.isPending}
+                  className="rounded bg-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-300 disabled:opacity-50"
+                >
+                  Reactivar
+                </button>
+              )}
+            </div>
+            <p className="text-xs text-gray-500">
+              Bloquear suspende la cuenta de forma reversible (estado
+              SUSPENDED). Banear es una acción más severa pensada para
+              infracciones graves (estado BANNED). Ambas se pueden revertir
+              con &quot;Reactivar&quot;.
+            </p>
+            {updateStatus.isError && (
+              <p className="text-sm text-red-600">
+                Error updating user status. Try again.
               </p>
             )}
           </div>
